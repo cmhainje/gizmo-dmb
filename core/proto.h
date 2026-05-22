@@ -1005,6 +1005,14 @@ double return_grain_cross_section_per_unit_mass(int i);
 double prob_of_grain_interaction(double cx_per_unitmass, double mass, double r, double h_si, double dV[3], double dt, int j_ngb);
 #endif
 #endif
+#ifdef DM_DMB
+void dmb_init(void);
+void dmb_init_overlap_table(void);
+void dmb_calc(void);
+double dmb_cross_section(double v);
+void dmb_script_AB(double w, double disp, double *scrA, double *scrB);
+double dmb_overlap_lookup(double delta, double h_ratio);
+#endif
 
 #if (SINGLE_STAR_AND_SSP_NUCLEAR_ZOOM_SPECIALBOUNDARIES >= 4)
 void special_rt_feedback_injection(void);

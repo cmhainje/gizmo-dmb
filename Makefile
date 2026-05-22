@@ -259,6 +259,27 @@ OPT     += -DDISABLE_ALIGNED_ALLOC -DCHIMES_USE_DOUBLE_PRECISION
 endif
 
 #----------------------------
+# Docker container environment (Ubuntu-based, supports both amd64 and arm64)
+ifeq ($(SYSTYPE),"Docker")
+CC       =  mpicc
+CXX      =  mpicxx
+FC       =  $(CC)
+OPTIMIZE = -O2 -g -Wall -funroll-loops -fopenmp
+MULTIARCH := $(shell dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo "x86_64-linux-gnu")
+MKL_INCL = #
+MKL_LIBS = #
+GSL_INCL = -I/usr/include
+GSL_LIBS = -L/usr/lib/$(MULTIARCH)
+FFTW_INCL= -I/usr/include
+FFTW_LIBS= -L/usr/lib/$(MULTIARCH)
+HDF5INCL = -I/usr/include/hdf5/openmpi -DH5_USE_16_API
+HDF5LIB  = -L/usr/lib/$(MULTIARCH)/hdf5/openmpi -lhdf5 -lz
+MPICHLIB = #
+OPT     += -DDISABLE_ALIGNED_ALLOC -DCHIMES_USE_DOUBLE_PRECISION
+## packages: apt install build-essential perl git libopenmpi-dev openmpi-bin libgsl-dev libfftw3-dev libfftw3-mpi-dev libhdf5-openmpi-dev zlib1g-dev
+endif
+
+#----------------------------
 # Should work on any Flatiron institute linux cluster environment: rusty, popeye and linux workstations
 ifeq ($(SYSTYPE),"RUSTY")
 CC       =   mpicc
@@ -370,7 +391,9 @@ FOF_OBJS =	structure/fof.o \
 
 MISC_OBJS = sidm/cbe_integrator.o \
 			sidm/dm_fuzzy.o \
-			sidm/sidm_core.o
+			sidm/sidm_core.o \
+			dmb/dmb_core.o \
+			dmb/dmb_hsml.o
 
 ## name of executable and optimizations
 EXEC   = GIZMO

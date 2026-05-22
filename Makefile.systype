@@ -6,7 +6,8 @@
 #
 #############
 
-SYSTYPE="github-ubuntu"
+SYSTYPE="Docker"
+#SYSTYPE="github-ubuntu"
 #SYSTYPE="Frontera"
 #SYSTYPE="MacBookCellar"
 #SYSTYPE="Expanse"

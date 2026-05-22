@@ -893,6 +893,11 @@ integertime get_timestep(int p,		/*!< particle index */
         } // closes if(P[p].Type == 0) [gas particle check] //
 
 
+#ifdef DM_DMB
+    if(P[p].Type == 1) {
+        if(P[p].DMB_dtime > 0) { if(P[p].DMB_dtime < dt) { dt = P[p].DMB_dtime; } }
+    }
+#endif
 #if defined(DM_SIDM)
     /* Reduce time-step if this particle got interaction probabilities > 0.2 during the last time-step */
     if((1 << P[p].Type) & (DM_SIDM))

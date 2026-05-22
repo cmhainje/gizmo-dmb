@@ -59,7 +59,10 @@ int ags_gravity_kernel_shared_BITFLAG(short int particle_type_primary)
 #ifdef DM_SIDM
     if((1 << particle_type_primary) & (DM_SIDM)) {return DM_SIDM;} /* SIDM particles see other SIDM particles, regardless of type/mass */
 #endif
-    
+#ifdef DM_DMB
+    if(particle_type_primary == 1) {return 2;} /* DM (type 1) searches gas (type 0, bit 1) */
+#endif
+
 #ifdef AGS_KERNELRADIUS_CALCULATION_IS_ACTIVE
     return (1 << particle_type_primary); /* if we haven't been caught by one of the above checks, we simply return whether or not we see 'ourselves' */
 #endif
@@ -598,6 +601,9 @@ int ags_density_isactive(int i)
 #endif
 #ifdef DM_SIDM
     if((1 << P[i].Type) & (DM_SIDM)) {default_to_return = 1;}
+#endif
+#ifdef DM_DMB
+    if(P[i].Type == 1) {default_to_return = 1;}
 #endif
 #if defined(DM_FUZZY) || defined(CBE_INTEGRATOR)
     if(P[i].Type == 1) {default_to_return = 1;}

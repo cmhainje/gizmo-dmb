@@ -436,7 +436,13 @@ extern struct gas_cell_data
     MyDouble TD_DynDiffCoeff_error_default;
 #endif
 #endif
-    
+#ifdef DM_DMB
+    MyDouble DMB_Temperature;      /*!< gas temperature [erg] for DM-b interaction */
+    MyDouble DMB_MolecularWeight;  /*!< mean molecular weight [g] for DM-b interaction */
+    MyDouble DMB_Accel[3];         /*!< acceleration from DM-b interactions */
+    MyDouble DMB_DtInternalEnergy; /*!< internal energy heating rate from DM-b */
+#endif
+
 }
 *CellP,                /*!< holds gas cell data on local processor */
 *DomainGasBuf;            /*!< buffer for gas cell data in domain decomposition */

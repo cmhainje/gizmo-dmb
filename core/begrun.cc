@@ -212,6 +212,9 @@ void begrun(void)
 #if defined(DM_SIDM)
     init_geofactor_table();
 #endif
+#ifdef DM_DMB
+    dmb_init_overlap_table();
+#endif
 
 #if defined(CRFLUID_EVOLVE_SPECTRUM)
     CR_initialize_multibin_quantities(); // initialize the global variables and look-up tables //
@@ -1420,6 +1423,19 @@ void read_parameter_file(char *fname)
         addr[nt] = &All.DM_InteractionVelocityScale;
         id[nt++] = REAL;
 #endif
+#endif
+#ifdef DM_DMB
+        strcpy(tag[nt], "DMB_DarkMatterMass");
+        addr[nt] = &All.DMB_DarkMatterMass;
+        id[nt++] = REAL;
+
+        strcpy(tag[nt], "DMB_InteractionCrossSection");
+        addr[nt] = &All.DMB_InteractionCrossSection;
+        id[nt++] = REAL;
+
+        strcpy(tag[nt], "DMB_InteractionPowerScale");
+        addr[nt] = &All.DMB_InteractionPowerScale;
+        id[nt++] = REAL;
 #endif
 
 

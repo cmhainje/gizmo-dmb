@@ -187,6 +187,9 @@ void init(void)
 #ifdef DM_SIDM
     init_self_interactions();
 #endif
+#ifdef DM_DMB
+    dmb_init();
+#endif
 
 #ifdef METALS
     for(j=0;j<NUM_METAL_SPECIES;j++) {All.SolarAbundances[j]=0;} // initialize all to zero

@@ -284,6 +284,12 @@ extern gsl_rng* StRng; // random number generator key
 #define GEOFACTOR_TABLE_LENGTH 1000    /*!< length of the table used for the geometric factor spline */
 extern MyDouble GeoFactorTable[GEOFACTOR_TABLE_LENGTH];
 #endif
+#ifdef DM_DMB
+#define DMB_OVERLAP_NUM_H_RATIO 100
+#define DMB_OVERLAP_NUM_DELTA   100
+#define DMB_OVERLAP_TABLE_LENGTH (DMB_OVERLAP_NUM_H_RATIO * DMB_OVERLAP_NUM_DELTA)
+extern MyDouble DMB_OverlapTable[DMB_OVERLAP_TABLE_LENGTH];
+#endif
 extern int NTopnodes, NTopleaves;
 
 /* variables for input/output , usually only used on process 0 */
@@ -410,6 +416,12 @@ extern struct global_data_all_processes
     MyDouble DM_DissipationFactor;  /*!< dimensionless parameter governing efficiency of dissipation (1=dissipative, 0=elastic) */
     MyDouble DM_KickPerCollision;  /*!< for exo-thermic DM reactions, this determines the energy gain 'per event': kick in code units (equivalent to specific energy) associated 'per event' */
     MyDouble DM_InteractionVelocityScale; /*!< scale above which the scattering becomes velocity-dependent */
+#endif
+#ifdef DM_DMB
+    MyDouble DMB_InteractionCrossSection; /*!< DM-baryon cross-section sigma_0 [cm^2] */
+    MyDouble DMB_DarkMatterMass;          /*!< DM particle mass [g] */
+    MyDouble DMB_InteractionPowerScale;   /*!< power-law index n: sigma(v) = sigma_0 * (v/c)^n */
+    MyDouble DMB_ScriptCoeff;             /*!< precomputed coefficient for script A/B functions */
 #endif
 
   int MaxPart;			/*!< This gives the maxmimum number of particles that can be stored on one processor. */

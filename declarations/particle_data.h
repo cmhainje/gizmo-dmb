@@ -264,6 +264,11 @@ extern ALIGN(32) struct particle_data
     double dtime_sidm; /*!< timestep used if self-interaction probabilities greater than 0.2 are found */
     long unsigned int NInteractions; /*!< Total number of interactions */
 #endif
+#ifdef DM_DMB
+    double DMB_dtime;      /*!< timestep hint when DM-b scattering probs exceed limit */
+    double DMB_kick[3];    /*!< accumulated velocity kick from DM-b scatterings */
+    double DMB_probtotal;  /*!< accumulated scattering probability this step */
+#endif
     
 #if defined(SUBFIND)
     int GrNr;
