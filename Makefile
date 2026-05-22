@@ -264,7 +264,7 @@ ifeq ($(SYSTYPE),"Docker")
 CC       =  mpicc
 CXX      =  mpicxx
 FC       =  $(CC)
-OPTIMIZE = -O2 -g -Wall -funroll-loops -fopenmp
+OPTIMIZE = -O2 -g -Wall -fopenmp
 MULTIARCH := $(shell dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || echo "x86_64-linux-gnu")
 MKL_INCL = #
 MKL_LIBS = #
