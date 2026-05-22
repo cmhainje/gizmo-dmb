@@ -894,8 +894,8 @@ integertime get_timestep(int p,		/*!< particle index */
 
 
 #ifdef DM_DMB
-    if(P[p].Type == 1) {
-        if(P[p].DMB_dtime > 0) { if(P[p].DMB_dtime < dt) { dt = P[p].DMB_dtime; } }
+    if((P[p].Type == 0 || P[p].Type == 1) && P[p].DMB_dtime > 0 && P[p].DMB_dtime < dt) {
+        dt = P[p].DMB_dtime;
     }
 #endif
 #if defined(DM_SIDM)
