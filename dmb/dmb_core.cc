@@ -275,11 +275,7 @@ void dmb_init_overlap_table(void) {
   gsl_integration_workspace_free(workspace);
 
   // combine partial results from all ranks
-#ifndef DOUBLEPRECISION
-  MPI_Allreduce(MPI_IN_PLACE, DMB_OverlapTable, DMB_OVERLAP_TABLE_LENGTH, MPI_FLOAT, MPI_SUM, MPI_COMM_WORLD);
-#else
   MPI_Allreduce(MPI_IN_PLACE, DMB_OverlapTable, DMB_OVERLAP_TABLE_LENGTH, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
-#endif
 
   double timeall = timediff(t0, my_second());
   PRINT_STATUS("  ..finished! (%f sec)", timeall);

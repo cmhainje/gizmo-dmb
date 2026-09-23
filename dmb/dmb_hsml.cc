@@ -5,6 +5,9 @@
 #include <math.h>
 #include <gsl/gsl_math.h>
 #include <gsl/gsl_randist.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 #include "../declarations/allvars.h"
 #include "../core/proto.h"
 #include "../mesh/kernel.h"
@@ -107,20 +110,28 @@ static inline void OUTPUTFUNCTION_NAME(struct OUTPUT_STRUCT_NAME *out, int i, in
 {
     int k;
     if (P[i].Type == 0) {
-        for (k = 0; k < 3; ++k) {CellP[i].DMB_Accel[k] += out->accel[k];}
+        for (k = 0; k < 3; ++k) {
+            #pragma omp atomic
+            CellP[i].DMB_Accel[k] += out->accel[k];
+        }
+        #pragma omp atomic
         CellP[i].DMB_DtInternalEnergy += out->heatrate;
     } else {
         for (k = 0; k < 3; ++k) {
+            #pragma omp atomic
             P[i].DMB_kick[k] += out->kick[k];
         }
 
-        P[i].DMB_probtotal += out->prob_total;
-        if (P[i].DMB_probtotal > 0.1) {
-            printf("warning: DM particle %llu had total scattering probability %e\n", (unsigned long long)P[i].ID, P[i].DMB_probtotal);
+        double probtotal;
+        #pragma omp atomic capture
+        { P[i].DMB_probtotal += out->prob_total; probtotal = P[i].DMB_probtotal; }
+        if (probtotal > 0.1) {
+            printf("warning: DM particle %llu had total scattering probability %e\n", (unsigned long long)P[i].ID, probtotal);
         }
     }
 
-    MIN_ADD(P[i].DMB_dtime, out->dtime_dmb, mode);
+    #pragma omp critical
+    { MIN_ADD(P[i].DMB_dtime, out->dtime_dmb, mode); }
 }
 
 
@@ -141,11 +152,39 @@ int dmb_BITFLAG(short int particle_type_primary)
     return 0;
 }
 
+/* gsl_rng is not thread safe; give each thread its own generator */
+static gsl_rng **dmb_rngs = NULL;
+static int dmb_num_rngs = 0;
+
+static void dmb_init_thread_rngs(void)
+{
+    int n = 1;
+#ifdef _OPENMP
+    n = omp_get_max_threads();
+#endif
+    if(n <= dmb_num_rngs) return;
+    dmb_rngs = (gsl_rng **) realloc(dmb_rngs, n * sizeof(gsl_rng *));
+    int t; for(t = dmb_num_rngs; t < n; t++) {
+        dmb_rngs[t] = gsl_rng_alloc(gsl_rng_ranlxd1);
+        gsl_rng_set(dmb_rngs[t], gsl_rng_get(random_generator));
+    }
+    dmb_num_rngs = n;
+}
+
+static inline gsl_rng *dmb_thread_rng(void)
+{
+#ifdef _OPENMP
+    return dmb_rngs[omp_get_thread_num()];
+#else
+    return dmb_rngs[0];
+#endif
+}
+
 /* generates a random unit-length 3vector */
-void random_unit_vector(double out[3]) {
-    double cos_theta = 2.0 * gsl_rng_uniform(random_generator) - 1.0;
+void random_unit_vector(gsl_rng *rng, double out[3]) {
+    double cos_theta = 2.0 * gsl_rng_uniform(rng) - 1.0;
     double sin_theta = sqrt(1.0 - cos_theta * cos_theta);
-    double phi = gsl_rng_uniform(random_generator) * 2.0 * M_PI;
+    double phi = gsl_rng_uniform(rng) * 2.0 * M_PI;
     out[0] = sin_theta * cos(phi);
     out[1] = sin_theta * sin(phi);
     out[2] = cos_theta;
@@ -171,6 +210,7 @@ int dmb_evaluate(int target, int mode, int *exportflag, int *exportnodecount, in
     out.dtime_dmb = local.dtime_dmb;
     double hsml_i = local.AGS_KernelRadius;
     double hsml_j, hinv_j, hinv3_j;
+    gsl_rng *rng = dmb_thread_rng();
 
     /* Now start the actual neighbor computation for this particle */
     if(mode == 0) {startnode = All.MaxPart; /* root node */} else {startnode = DATAGET_NAME[target].NodeList[0]; startnode = Nodes[startnode].u.d.nextnode;    /* open it */}
@@ -234,12 +274,8 @@ int dmb_evaluate(int target, int mode, int *exportflag, int *exportnodecount, in
                     T_B = CellP[j].DMB_Temperature;
                 }
 
-                // hubble flow correction to v_chi - V_B (see ags_rkern.cc)
-                if(All.ComovingIntegrationOn) {
-                    double hubble_corr = All.cf_hubble_a / All.cf_a2inv * vel_cgs;
-                    double hubble_sign = (local.Type == 1) ? 1.0 : -1.0;
-                    for (k = 0; k < 3; ++k) { v_chi[k] += hubble_sign * hubble_corr * dx[k]; }
-                }
+                // note: we want v_chi - V_B, the peculiar velocity difference
+                // no Hubble flow correction (unlike SIDM in ags_rkern.cc)
 
                 double g_ij = dmb_overlap_lookup(r / hsml_i, hsml_j / hsml_i) * hinv3_j * All.cf_a3inv / CUBE(UNIT_LENGTH_IN_CGS);
                 if (g_ij == 0) {
@@ -291,7 +327,7 @@ int dmb_evaluate(int target, int mode, int *exportflag, int *exportnodecount, in
 
                 // draw a random velocity from the local baryon MB distribution
                 double v_sample[3];
-                for (k = 0; k < 3; ++k) { v_sample[k] = V_B[k] + gsl_ran_gaussian(random_generator, disp_B); }
+                for (k = 0; k < 3; ++k) { v_sample[k] = V_B[k] + gsl_ran_gaussian(rng, disp_B); }
                 dv = DIFF_MAG(v_chi, v_sample);
 
                 // calculate probability to scatter
@@ -321,7 +357,7 @@ int dmb_evaluate(int target, int mode, int *exportflag, int *exportnodecount, in
 
 
                 // roll a random number and apply scatter
-                if (gsl_rng_uniform(random_generator) < prob) {
+                if (gsl_rng_uniform(rng) < prob) {
                     double Pj_dtime = GET_PARTICLE_TIMESTEP_IN_PHYSICAL(j);
 #ifdef WAKEUP
                     if (!(TimeBinActive[P[j].TimeBin])) {
@@ -333,7 +369,7 @@ int dmb_evaluate(int target, int mode, int *exportflag, int *exportnodecount, in
                         }
                     }
 #endif
-                    double ehat[3]; random_unit_vector(ehat);
+                    double ehat[3]; random_unit_vector(rng, ehat);
 
                     double kick[3];
                     for (k = 0; k < 3; ++k) {
@@ -398,6 +434,7 @@ void dmb_calc(void)
             CellP[i].DMB_MolecularWeight = mu * PROTONMASS_CGS;
         }
     }
+    dmb_init_thread_rngs(); /* must be called outside the parallel region */
     #include "../system/code_block_xchange_perform_ops_malloc.h" /* this calls the large block of code which contains the memory allocations for the MPI/OPENMP/Pthreads parallelization block which must appear below */
     #include "../system/code_block_xchange_perform_ops.h" /* this calls the large block of code which actually contains all the loops, MPI/OPENMP/Pthreads parallelization */
     #include "../system/code_block_xchange_perform_ops_demalloc.h" /* this de-allocates the memory for the MPI/OPENMP/Pthreads parallelization block which must appear above */
